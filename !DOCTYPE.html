@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>웹 갤럭시 슈팅 게임</title>
+    <style>
+        body { margin: 0; background-color: #000; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        canvas { border: 2px solid #fff; background: #000; }
+        #ui { position: absolute; top: 20px; left: 20px; color: white; font-family: sans-serif; font-size: 20px; }
+    </style>
+</head>
+<body>
+    <div id="ui">Score: <span id="score">0</span></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("score");
+
+        // 화면 크기 설정
+        canvas.width = 480;
+        canvas.height = 640;
+
+        let score = 0;
+        let gameRunning = true;
+
+        // 플레이어 설정
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 60,
+            width: 50,
+            height: 50,
+            speed: 7,
+            color: "#00ff00"
+        };
+
+        // 미사일 및 적 배열
+        const bullets = [];
+        const enemies = [];
+        const keys = {};
+
+        // 키보드 이벤트 리스너
+        window.addEventListener("keydown", (e) => keys[e.code] = true);
+        window.addEventListener("keyup", (e) => keys[e.code] = false);
+
+        // 미사일 생성 (스페이스바)
+        window.addEventListener("keydown", (e) => {
+            if (e.code === "Space") {
+                bullets.push({ x: player.x + player.width / 2 - 2.5, y: player.y, w: 5, h: 15 });
+            }
+        });
+
+        function update() {
+            if (!gameRunning) return;
+
+            // 플레이어 이동
+            if (keys["ArrowLeft"] && player.x > 0) player.x -= player.speed;
+            if (keys["ArrowRight"] && player.x < canvas.width - player.width) player.x += player.speed;
+
+            // 미사일 이동 및 제거
+            bullets.forEach((b, index) => {
+                b.y -= 10;
+                if (b.y < 0) bullets.splice(index, 1);
+            });
+
+            // 적 생성
+            if (Math.random() < 0.03) {
+                enemies.push({ x: Math.random() * (canvas.width - 40), y: -40, w: 40, h: 40 });
+            }
+
+            // 적 이동 및 충돌 검사
+            enemies.forEach((e, eIdx) => {
+                e.y += 3;
+
+                // 적이 바닥으로 나감
+                if (e.y > canvas.height) enemies.splice(eIdx, 1);
+
+                // 미사일과 충돌
+                bullets.forEach((b, bIdx) => {
+                    if (b.x < e.x + e.w && b.x + b.w > e.x && b.y < e.y + e.h && b.y + b.h > e.y) {
+                        enemies.splice(eIdx, 1);
+                        bullets.splice(bIdx, 1);
+                        score += 10;
+                        scoreElement.innerText = score;
+                    }
+                });
+
+                // 플레이어와 충돌
+                if (player.x < e.x + e.w && player.x + player.width > e.x && player.y < e.y + e.h && player.y + player.height > e.y) {
+                    alert("Game Over! 당신의 점수: " + score);
+                    gameRunning = false;
+                    location.reload(); // 페이지 새로고침
+                }
+            });
+        }
+
+        function draw() {
+            // 배경 지우기
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 플레이어 그리기 (우주선 모양 대용)
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // 미사일 그리기
+            ctx.fillStyle = "white";
+            bullets.forEach(b => ctx.fillRect(b.x, b.y, b.w, b.h));
+
+            // 적 그리기
+            ctx.fillStyle = "#ff4444";
+            enemies.forEach(e => ctx.fillRect(e.x, e.y, e.w, e.h));
+
+            requestAnimationFrame(() => {
+                update();
+                draw();
+            });
+        }
+
+        draw();
+    </script>
+</body>
+</html>
